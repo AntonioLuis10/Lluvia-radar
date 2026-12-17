@@ -73,6 +73,21 @@ def fuse(opera: Frame, rv: Frame) -> Frame:
     return Frame(opera.time, out, opera.geo, "OPERA+RainViewer")
 
 
+class _Collect(logging.Handler):
+    """Guarda los avisos del motor para publicarlos en meta.json (así se ve por qué falla algo)."""
+    def __init__(self):
+        super().__init__(level=logging.WARNING)
+        self.msgs = []
+
+    def emit(self, rec):
+        if len(self.msgs) < 12:
+            self.msgs.append(rec.getMessage()[:300])
+
+
+WARN = _Collect()
+logging.getLogger("nowcast").addHandler(WARN)
+
+
 def process(frames, out_dir, center, size=576, members=20, horizon=120, now=None, workers=2,
             fill=None, tau0=60.0):
     now = now or datetime.now(timezone.utc)
@@ -104,6 +119,7 @@ def process(frames, out_dir, center, size=576, members=20, horizon=120, now=None
     meta["coverage"] = cover
     meta["steering"] = res.get("steering")
     meta["blend"] = res.get("probs_blend") is not None
+    meta["warnings"] = list(WARN.msgs)
     if meta["blend"]:
         meta["tau0"] = tau0
         # el mapa/gráfico siguen mostrando el radar puro; la mezcla sólo se verifica (A/B)
