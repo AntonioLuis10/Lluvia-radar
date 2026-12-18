@@ -1,6 +1,6 @@
 numpy
 scipy
-pysteps
+pysteps==1.21.6
 h5py
 pyproj
 requests
